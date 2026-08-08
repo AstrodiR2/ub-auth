@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Авторизация юзербота</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #07070f;
+      --card: rgba(255,255,255,0.035);
+      --card-border: rgba(255,255,255,0.08);
+      --primary: #2AABEE;
+      --primary-dark: #1e90cc;
+      --primary-glow: rgba(42,171,238,0.3);
+      --success: #23c55e;
+      --error: #f04444;
+      --text: #f0f0f8;
+      --muted: rgba(240,240,248,0.5);
+      --input-bg: rgba(255,255,255,0.06);
+      --input-border: rgba(255,255,255,0.1);
+      --input-focus: rgba(42,171,238,0.6);
+    }
+
+    html, body {
+      height: 100%;
+      font-family: 'Inter', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overflow-x: hidden;
+    }
+
+    /* ── Background ── */
+    .bg {
+      position: fixed; inset: 0; z-index: 0;
+      overflow: hidden;
+      background: radial-gradient(ellipse at 20% 50%, rgba(42,171,238,0.07) 0%, transparent 60%),
+                  radial-gradient(ellipse at 80% 20%, rgba(108,99,255,0.07) 0%, transparent 60%),
+                  var(--bg);
+    }
+
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(80px);
+      animation: float 18s ease-in-out infinite;
+      pointer-events: none;
+    }
+    .orb-1 {
+      width: 500px; height: 500px;
+      background: radial-gradient(circle, rgba(42,171,238,0.18), transparent 70%);
+      top: -150px; left: -100px;
+      animation-delay: 0s;
+    }
+    .orb-2 {
+      width: 400px; height: 400px;
+      background: radial-gradient(circle, rgba(108,99,255,0.15), transparent 70%);
+      bottom: -100px; right: -80px;
+      animation-delay: -6s;
+    }
+    .orb-3 {
+      width: 300px; height: 300px;
+      background: radial-gradient(circle, rgba(42,238,150,0.1), transparent 70%);
+      top: 40%; left: 60%;
+      animation-delay: -12s;
+    }
+    @keyframes float {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      33%       { transform: translate(30px, -40px) scale(1.05); }
+      66%       { transform: translate(-20px, 30px) scale(0.95); }
+    }
+
+    /* ── Layout ── */
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 24px;
+    }
+
+    /* ── Card ── */
+    .card {
+      position: relative; z-index: 1;
+      width: 100%; max-width: 420px;
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 24px;
+      padding: 40px 36px 36px;
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      box-shadow:
+        0 0 0 1px rgba(255,255,255,0.04) inset,
+        0 32px 80px rgba(0,0,0,0.5),
+        0 0 60px rgba(42,171,238,0.04);
+    }
+
+    /* ── Logo ── */
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 32px;
+    }
+    .logo-icon {
+      width: 44px; height: 44px;
+      background: linear-gradient(135deg, var(--primary), #1a78c2);
+      border-radius: 14px;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 4px 16px var(--primary-glow);
+      flex-shrink: 0;
+    }
+    .logo-icon svg { width: 26px; height: 26px; fill: #fff; }
+    .logo-text h1 {
+      font-size: 18px; font-weight: 700; letter-spacing: -0.3px;
+      line-height: 1.2;
+    }
+    .logo-text p { font-size: 13px; color: var(--muted); margin-top: 2px; }
+
+    /* ── Step indicator ── */
+    .steps-track {
+      display: flex; align-items: center;
+      gap: 0;
+      margin-bottom: 28px;
+    }
+    .step-dot {
+      width: 28px; height: 28px;
+      border-radius: 50%;
+      border: 2px solid rgba(255,255,255,0.15);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 600;
+      color: var(--muted);
+      transition: all .3s ease;
+      flex-shrink: 0;
+    }
+    .step-dot.current {
+      border-color: var(--primary);
+      color: var(--primary);
+      box-shadow: 0 0 0 4px var(--primary-glow);
+    }
+    .step-dot.done {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    .step-dot.done::after { content: "✓"; font-size: 12px; }
+    .step-dot:not(.done) .dot-num { display: block; }
+    .step-line {
+      flex: 1; height: 2px;
+      background: rgba(255,255,255,0.1);
+      transition: background .3s ease;
+    }
+    .step-line.done { background: var(--primary); }
+
+    /* ── Status ── */
+    .status {
+      font-size: 13px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      margin-bottom: 20px;
+      background: rgba(255,255,255,0.06);
+      color: var(--muted);
+      transition: all .2s;
+    }
+    .status.error {
+      background: rgba(240,68,68,0.12);
+      color: #fca5a5;
+    }
+    .status.ok {
+      background: rgba(35,197,94,0.12);
+      color: #86efac;
+    }
+
+    /* ── Steps ── */
+    .step { display: none; animation: fadeIn .25s ease; }
+    .step.active { display: block; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── Form elements ── */
+    label {
+      display: block;
+      font-size: 13px; font-weight: 500;
+      color: var(--muted);
+      margin-bottom: 8px;
+      letter-spacing: 0.2px;
+    }
+    .hint {
+      font-size: 13px; color: var(--muted);
+      margin-bottom: 14px; line-height: 1.5;
+    }
+    input[type="tel"],
+    input[type="text"],
+    input[type="password"] {
+      width: 100%;
+      background: var(--input-bg);
+      border: 1px solid var(--input-border);
+      border-radius: 12px;
+      padding: 13px 16px;
+      font-size: 15px; font-family: inherit;
+      color: var(--text);
+      outline: none;
+      transition: border-color .2s, box-shadow .2s;
+      margin-bottom: 16px;
+    }
+    input:focus {
+      border-color: var(--input-focus);
+      box-shadow: 0 0 0 3px rgba(42,171,238,0.12);
+    }
+    input::placeholder { color: rgba(240,240,248,0.3); }
+
+    textarea {
+      width: 100%;
+      background: var(--input-bg);
+      border: 1px solid var(--input-border);
+      border-radius: 12px;
+      padding: 13px 16px;
+      font-size: 12px; font-family: 'SF Mono', 'Fira Mono', monospace;
+      color: var(--primary);
+      outline: none; resize: none;
+      line-height: 1.6;
+      margin-bottom: 16px;
+      word-break: break-all;
+    }
+
+    /* ── Buttons ── */
+    .btn {
+      width: 100%; padding: 14px;
+      border: none; border-radius: 12px;
+      font-size: 15px; font-weight: 600; font-family: inherit;
+      cursor: pointer;
+      transition: all .2s ease;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: #fff;
+      box-shadow: 0 4px 20px var(--primary-glow);
+    }
+    .btn-primary:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 24px var(--primary-glow);
+    }
+    .btn-primary:active:not(:disabled) { transform: translateY(0); }
+    .btn-primary:disabled {
+      opacity: 0.6; cursor: not-allowed; transform: none;
+    }
+    .btn-success {
+      background: linear-gradient(135deg, #1db954, #16a34a);
+      color: #fff;
+      box-shadow: 0 4px 20px rgba(35,197,94,0.3);
+    }
+    .btn-success:hover { transform: translateY(-1px); box-shadow: 0 6px 24px rgba(35,197,94,0.4); }
+    .btn-success.copied {
+      background: linear-gradient(135deg, #16a34a, #15803d);
+    }
+
+    /* ── Spinner ── */
+    .spin {
+      display: inline-block;
+      width: 16px; height: 16px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Done step ── */
+    .success-icon {
+      width: 56px; height: 56px;
+      background: linear-gradient(135deg, #1db954, #16a34a);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 24px;
+      margin: 0 auto 16px;
+      box-shadow: 0 4px 20px rgba(35,197,94,0.35);
+      animation: pop .4s cubic-bezier(.175,.885,.32,1.275);
+    }
+    @keyframes pop {
+      from { transform: scale(0); opacity: 0; }
+      to   { transform: scale(1); opacity: 1; }
+    }
+    .done-title {
+      text-align: center;
+      font-size: 20px; font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .done-sub {
+      text-align: center;
+      font-size: 14px; color: var(--muted);
+      margin-bottom: 20px;
+    }
+    .bot-link {
+      display: block;
+      text-align: center;
+      font-size: 13px; color: var(--muted);
+      margin-top: 14px;
+    }
+    .bot-link a { color: var(--primary); text-decoration: none; }
+    .bot-link a:hover { text-decoration: underline; }
+
+    /* ── Footer ── */
+    .footer {
+      margin-top: 24px;
+      text-align: center;
+      font-size: 12px; color: rgba(240,240,248,0.25);
+    }
+
+    @media (max-width: 480px) {
+      .card { padding: 28px 20px 24px; border-radius: 20px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <main class="card">
+    <!-- Logo -->
+    <div class="logo">
+      <div class="logo-icon">
+        <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm5.894 8.221l-1.97 9.28c-.145.658-.537.818-1.084.508l-3-2.21-1.447 1.394c-.16.16-.295.295-.605.295l.213-3.053 5.56-5.023c.242-.213-.054-.333-.373-.12L7.24 13.62l-2.96-.924c-.643-.204-.657-.643.136-.953l11.57-4.461c.537-.194 1.006.131.908.939z"/>
+        </svg>
+      </div>
+      <div class="logo-text">
+        <h1>Юзербот</h1>
+        <p>Авторизация через Telegram</p>
+      </div>
+    </div>
+
+    <!-- Steps indicator -->
+    <div class="steps-track">
+      <div class="step-dot current" id="dot-1"><span class="dot-num">1</span></div>
+      <div class="step-line" id="line-1"></div>
+      <div class="step-dot" id="dot-2"><span class="dot-num">2</span></div>
+      <div class="step-line" id="line-2"></div>
+      <div class="step-dot" id="dot-3"><span class="dot-num">3</span></div>
+    </div>
+
+    <!-- Status -->
+    <div id="status" class="status" hidden></div>
+
+    <!-- Step 1: Phone -->
+    <div data-step="phone" class="step active">
+      <label for="input-phone">Номер телефона</label>
+      <input
+        id="input-phone"
+        type="tel"
+        placeholder="+7 900 000 00 00"
+        autocomplete="tel"
+        autofocus
+      />
+      <button id="btn-phone" class="btn btn-primary">Получить код →</button>
+    </div>
+
+    <!-- Step 2: Code -->
+    <div data-step="code" class="step">
+      <label for="input-code">Код из Telegram</label>
+      <p class="hint">Telegram отправил тебе код в чат. Введи его ниже.</p>
+      <input
+        id="input-code"
+        type="text"
+        placeholder="12345"
+        maxlength="10"
+        autocomplete="one-time-code"
+        inputmode="numeric"
+      />
+      <button id="btn-code" class="btn btn-primary">Подтвердить →</button>
+    </div>
+
+    <!-- Step 2b: Password (2FA) -->
+    <div data-step="password" class="step">
+      <label for="input-pw">Пароль двухфакторной аутентификации</label>
+      <p class="hint">Этот аккаунт защищён облачным паролем 2FA.</p>
+      <input
+        id="input-pw"
+        type="password"
+        placeholder="Введи пароль"
+        autocomplete="current-password"
+      />
+      <button id="btn-pw" class="btn btn-primary">Войти →</button>
+    </div>
+
+    <!-- Step 3: Done -->
+    <div data-step="done" class="step">
+      <div class="success-icon">✓</div>
+      <p class="done-title">Авторизация успешна!</p>
+      <p class="done-sub">Скопируй строку сессии и отправь боту</p>
+      <textarea id="session-out" readonly rows="5"></textarea>
+      <button id="btn-copy" class="btn btn-success">Скопировать</button>
+      <p class="bot-link">Открой <a href="https://t.me/Hdhssjjhbot" target="_blank">@Hdhssjjhbot</a> и отправь скопированную строку</p>
+    </div>
+
+    <div class="footer">Данные передаются напрямую на серверы Telegram · Сессия хранится только на твоём телефоне</div>
+  </main>
+
+  <script src="bundle.js"></script>
+</body>
+</html>
